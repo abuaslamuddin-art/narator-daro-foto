@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎙️ Narator Foto v2 - Multi Bahasa</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Georgia', serif; }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a15 100%);
+    color: #f0e6d2;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .container {
+    max-width: 1000px;
+    width: 100%;
+    background: rgba(20, 20, 35, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 20px;
+    padding: 35px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 0 40px rgba(212, 175, 55, 0.05);
+    backdrop-filter: blur(10px);
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2.3em;
+    color: #d4af37;
+    text-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #a89070;
+    font-style: italic;
+    margin-bottom: 25px;
+    font-size: 1em;
+  }
+
+  .api-config {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: rgba(212, 175, 55, 0.07);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 10px;
+  }
+
+  .api-config label {
+    display: block;
+    color: #d4af37;
+    font-size: 0.9em;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+
+  .api-config input[type="password"],
+  .api-config input[type="text"] {
+    width: 100%;
+    background: rgba(15, 15, 28, 0.9);
+    color: #f0e6d2;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.92em;
+  }
+
+  .api-config input:focus { outline: none; border-color: #d4af37; }
+
+  .api-hint {
+    grid-column: 1 / -1;
+    color: #a89070;
+    font-size: 0.8em;
+    line-height: 1.4;
+  }
+
+  .api-hint a { color: #d4af37; text-decoration: underline; }
+
+  .upload-area {
+    border: 2px dashed #d4af37;
+    border-radius: 15px;
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(212, 175, 55, 0.05);
+    margin-bottom: 15px;
+  }
+
+  .upload-area:hover { background: rgba(212, 175, 55, 0.15); transform: scale(1.01); }
+  .upload-area.dragover { background: rgba(212, 175, 55, 0.25); border-color: #fff; }
+
+  .upload-icon { font-size: 2.5em; margin-bottom: 8px; }
+  .upload-text { color: #d4af37; font-size: 1.05em; }
+  .upload-hint { color: #888; font-size: 0.85em; margin-top: 5px; }
+
+  #fileInput { display: none; }
+
+  .gallery {
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+  }
+
+  .gallery.active { display: grid; }
+
+  .gallery-item {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gallery-item .remove-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: rgba(200, 50, 50, 0.9);
+    color: white;
+    border: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .gallery-item .img-number {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #d4af37;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.75em;
+    font-weight: bold;
+  }
+
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+  }
+
+  .setting-group label {
+    display: block;
+    color: #d4af37;
+    font-size: 0.9em;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+
+  select, input[type="range"] {
+    width: 100%;
+    background: rgba(20, 20, 35, 0.8);
+    color: #f0e6d2;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.95em;
+  }
+
+  select:focus { outline: none; border-color: #d4af37; }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  button.action-btn {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 25px;
+    font-size: 0.95em;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: 'Georgia', serif;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #d4af37, #b8941f);
+    color: #1a1a2e;
+    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.6);
+  }
+
+  .btn-secondary {
+    background: rgba(100, 100, 120, 0.3);
+    color: #f0e6d2;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+
+  .btn-secondary:hover:not(:disabled) { background: rgba(100, 100, 120, 0.5); }
+
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: #d4af37;
+  }
+
+  .loading.active { display: block; }
+
+  .spinner {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(212, 175, 55, 0.2);
+    border-top-color: #d4af37;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .status {
+    text-align: center;
+    padding: 10px;
+    color: #a89070;
+    font-size: 0.9em;
+    min-height: 20px;
+  }
+
+  .narration-box {
+    background: rgba(0, 0, 0, 0.4);
+    border-left: 4px solid #d4af37;
+    padding: 25px;
+    border-radius: 10px;
+    min-height: 150px;
+    font-size: 1.1em;
+    line-height: 1.8;
+    color: #f0e6d2;
+    font-style: italic;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .narration-box::before {
+    content: '"';
+    position: absolute;
+    top: -20px;
+    left: 10px;
+    font-size: 5em;
+    color: rgba(212, 175, 55, 0.2);
+  }
+
+  .narration-text {
+    position: relative;
+    z-index: 1;
+    white-space: pre-wrap;
+  }
+
+  .speaking-indicator {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #d4af37;
+    border-radius: 50%;
+    margin-right: 8px;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  .token-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 14px;
+    background: rgba(212, 175, 55, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 8px;
+    font-size: 0.82em;
+    color: #c8b896;
+  }
+
+  .token-bar strong { color: #d4af37; }
+
+  .token-reset-btn {
+    background: transparent;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #d4af37;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.85em;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .token-reset-btn:hover { background: rgba(212, 175, 55, 0.15); }
+
+  .openrouter-model-row {
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  .openrouter-model-row.active { display: block; }
+
+  .audio-player {
+    display: none;
+    margin-top: 15px;
+    padding: 15px;
+    background: rgba(212, 175, 55, 0.1);
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .audio-player.active { display: block; }
+
+  .audio-player audio {
+    width: 100%;
+    max-width: 500px;
+  }
+
+  .info-box {
+    background: rgba(100, 150, 200, 0.1);
+    border: 1px solid rgba(100, 150, 200, 0.3);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 0.85em;
+    color: #a8c0d8;
+    margin-top: 15px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 20px; }
+    .api-config { grid-template-columns: 1fr; }
+    h1 { font-size: 1.8em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎙️ Narator Foto v2</h1>
+  <p class="subtitle">~ Banyak foto, banyak bahasa, satu kisah yang hidup ~</p>
+
+  <div class="api-config">
+    <div style="grid-column: 1 / -1;">
+      <label for="providerSelect">🤖 Provider AI</label>
+      <select id="providerSelect">
+        <option value="pollinations">Pollinations AI (gen.pollinations.ai)</option>
+        <option value="gemini">Google Gemini (gemini-3.5-flash-lite)</option>
+        <option value="openrouter">OpenRouter (Multi-model / :free)</option>
+      </select>
+    </div>
+    <div class="openrouter-model-row" id="openrouterModelRow">
+      <label for="openrouterModelSelect">🧩 Model OpenRouter</label>
+      <select id="openrouterModelSelect">
+        <option value="openrouter/free">openrouter/free — Otomatis pilih model vision gratis</option>
+        <option value="google/gemma-4-26b-a4b-it:free" selected>google/gemma-4-26b-a4b-it:free — Gemma 4 26B A4B (Vision, Gratis)</option>
+        <option value="google/gemma-4-31b-it:free">google/gemma-4-31b-it:free — Gemma 4 31B (Vision, Gratis)</option>
+        <option value="nvidia/nemotron-3.5-super-vl:free">nvidia/nemotron-3.5-super-vl:free — Nemotron 3.5 Super VL (Vision, Gratis)</option>
+        <option value="custom">Ketik ID model lain secara manual...</option>
+      </select>
+      <input type="text" id="openrouterModelInput" style="display:none; margin-top:8px;" placeholder="contoh: openai/gpt-4o-mini atau nama-provider/nama-model:free">
+    </div>
+    <div>
+      <label for="apiKeyInput" id="apiKeyLabel">🔑 Pollinations API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="Tempel API Key dari enter.pollinations.ai (sk_...)">
+    </div>
+    <button class="action-btn btn-secondary" id="toggleKeyBtn" type="button">👁️ Tampilkan</button>
+    <div class="api-hint" id="apiHint">
+      Endpoint lama <code>text.pollinations.ai</code> sudah pensiun. Ambil API key di
+      <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a>.
+      Key hanya disimpan di browser lokal Anda (<code>localStorage</code>).
+    </div>
+  </div>
+
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-icon">📸✨</div>
+    <div class="upload-text">Klik atau seret foto ke sini (bisa banyak sekaligus!)</div>
+    <div class="upload-hint">Format: JPG, PNG, WEBP • Maks 10 foto • Otomatis dikompres agar tidak gagal kirim</div>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+
+  <div class="settings">
+    <div class="setting-group">
+      <label>🌍 Bahasa Narasi</label>
+      <select id="languageSelect">
+        <option value="id">🇮🇩 Bahasa Indonesia</option>
+        <option value="jv">🌺 Bahasa Jawa (Krama)</option>
+        <option value="jv-ngoko">🌺 Bahasa Jawa (Ngoko)</option>
+        <option value="su">🏔️ Bahasa Sunda</option>
+        <option value="ban">🏝️ Bahasa Bali</option>
+        <option value="en">🇬🇧 English</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label>🎤 Karakter Suara Narator</label>
+      <select id="voiceSelect">
+        <option value="alloy">🎭 Alloy - Netral &amp; Hangat</option>
+        <option value="echo">🎭 Echo - Pria Dewasa</option>
+        <option value="fable">🎭 Fable - British Accent</option>
+        <option value="onyx">🎭 Onyx - Pria Berat &amp; Dalam</option>
+        <option value="nova">🎭 Nova - Wanita Ceria</option>
+        <option value="shimmer">🎭 Shimmer - Wanita Lembut</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label>🎨 Gaya Cerita</label>
+      <select id="styleSelect">
+        <option value="lugas" selected>📚 Lugas &amp; Akurat (Cocok untuk Komik)</option>
+        <option value="puitis">✨ Puitis &amp; Dramatis</option>
+        <option value="dongeng">📖 Dongeng Klasik</option>
+        <option value="dokumenter">🎬 Dokumenter</option>
+        <option value="humoris">😄 Santai &amp; Humoris</option>
+        <option value="misterius">🌙 Misterius &amp; Penuh Teka-teki</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label>🔊 Sumber Suara (TTS)</label>
+      <select id="ttsModeSelect">
+        <option value="gemini">✨ Google Gemini Audio (Download WAV)</option>
+        <option value="pollinations">☁️ Pollinations Audio (Download MP3)</option>
+        <option value="browser">💻 Suara Browser (Tanpa Download)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="action-btn btn-primary" id="generateBtn" disabled>✨ Buat Narasi</button>
+    <button class="action-btn btn-secondary" id="playBtn" disabled>▶️ Putar Suara</button>
+    <button class="action-btn btn-secondary" id="downloadBtn" disabled>💾 Download Audio</button>
+    <button class="action-btn btn-secondary" id="clearBtn">🗑️ Hapus Semua</button>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p style="margin-top: 15px;" id="loadingText">Narator sedang merangkai kata-kata...</p>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="narration-box">
+    <div class="narration-text" id="narrationText">
+      Narasi akan muncul di sini setelah Anda mengunggah foto dan menekan tombol "Buat Narasi"...
+    </div>
+  </div>
+
+  <div class="token-bar" id="tokenBar">
+    <span id="tokenCurrent">📊 Token sesi ini: Input <strong>0</strong> • Output <strong>0</strong> • Total <strong>0</strong></span>
+    <span>Total kumulatif: <strong id="tokenTotal">0</strong> token <button type="button" class="token-reset-btn" id="resetTokenBtn">Reset</button></span>
+  </div>
+
+  <div class="audio-player" id="audioPlayer">
+    <audio id="audioElement" controls></audio>
+  </div>
+
+  <div class="info-box">
+    💡 <strong>Tips:</strong> Foto otomatis diperkecil ke maks 2048px (JPEG kualitas tinggi) sebelum dikirim ke API agar tidak terkena error payload terlalu besar.
+    Jika audio Pollinations gagal (misal kuota/batas URL), aplikasi akan otomatis menawarkan pemutaran memakai suara bawaan browser.
+    <strong>Jangan publikasikan file ini jika Anda mengisi API key langsung di dalam kode.</strong>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'https://gen.pollinations.ai';
+  const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+  const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+  const GEMINI_TTS_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent`;
+  const GEMINI_VOICE_MAP = {
+    alloy: 'Kore',
+    echo: 'Puck',
+    fable: 'Charon',
+    onyx: 'Fenrir',
+    nova: 'Aoede',
+    shimmer: 'Leda'
+  };
+  const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+  const PROVIDER_STORAGE_KEY = 'narator_foto_provider';
+  const OPENROUTER_MODEL_STORAGE_KEY = 'narator_foto_openrouter_model';
+  const TOKEN_TOTAL_STORAGE_KEY = 'narator_foto_token_total';
+  const KEY_STORAGE_MAP = {
+    pollinations: 'narator_foto_pollinations_key',
+    gemini: 'narator_foto_gemini_key',
+    openrouter: 'narator_foto_openrouter_key'
+  };
+  const MAX_PHOTOS = 10;
+  const MAX_IMAGE_DIM = 2048;
+  const JPEG_QUALITY = 0.88;
+
+  const providerSelect = document.getElementById('providerSelect');
+  const openrouterModelRow = document.getElementById('openrouterModelRow');
+  const openrouterModelSelect = document.getElementById('openrouterModelSelect');
+  const openrouterModelInput = document.getElementById('openrouterModelInput');
+  const tokenCurrent = document.getElementById('tokenCurrent');
+  const tokenTotalEl = document.getElementById('tokenTotal');
+  const resetTokenBtn = document.getElementById('resetTokenBtn');
+  const apiKeyLabel = document.getElementById('apiKeyLabel');
+  const apiHint = document.getElementById('apiHint');
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+  const gallery = document.getElementById('gallery');
+  const generateBtn = document.getElementById('generateBtn');
+  const playBtn = document.getElementById('playBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const narrationText = document.getElementById('narrationText');
+  const loading = document.getElementById('loading');
+  const loadingText = document.getElementById('loadingText');
+  const status = document.getElementById('status');
+  const languageSelect = document.getElementById('languageSelect');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const styleSelect = document.getElementById('styleSelect');
+  const ttsModeSelect = document.getElementById('ttsModeSelect');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const audioElement = document.getElementById('audioElement');
+
+  let images = []; // Array of { base64, name }
+  let currentNarration = '';
+  let currentAudioBlob = null;
+  let currentAudioExt = 'mp3';
+  let currentAudioUrl = null;
+  let isBrowserSpeaking = false;
+
+  function updateTokenDisplay(inputTok, outputTok, totalTok, unavailableNote) {
+    if (unavailableNote) {
+      tokenCurrent.innerHTML = `📊 Token sesi ini: <em>${unavailableNote}</em>`;
+    } else {
+      tokenCurrent.innerHTML = `📊 Token sesi ini: Input <strong>${inputTok.toLocaleString('id-ID')}</strong> • Output <strong>${outputTok.toLocaleString('id-ID')}</strong> • Total <strong>${totalTok.toLocaleString('id-ID')}</strong>`;
+    }
+    const storedTotal = parseInt(localStorage.getItem(TOKEN_TOTAL_STORAGE_KEY) || '0', 10) || 0;
+    tokenTotalEl.textContent = storedTotal.toLocaleString('id-ID');
+  }
+
+  function addTokenUsage(inputTok, outputTok, totalTok) {
+    const safeIn = Number.isFinite(inputTok) ? inputTok : 0;
+    const safeOut = Number.isFinite(outputTok) ? outputTok : 0;
+    const safeTotal = Number.isFinite(totalTok) && totalTok > 0 ? totalTok : (safeIn + safeOut);
+    if (safeTotal > 0) {
+      const prevTotal = parseInt(localStorage.getItem(TOKEN_TOTAL_STORAGE_KEY) || '0', 10) || 0;
+      localStorage.setItem(TOKEN_TOTAL_STORAGE_KEY, String(prevTotal + safeTotal));
+      updateTokenDisplay(safeIn, safeOut, safeTotal, '');
+    } else {
+      updateTokenDisplay(0, 0, 0, 'tidak dilaporkan provider ini');
+    }
+  }
+
+  resetTokenBtn.addEventListener('click', () => {
+    localStorage.setItem(TOKEN_TOTAL_STORAGE_KEY, '0');
+    updateTokenDisplay(0, 0, 0, '');
+    status.textContent = '🔄 Penghitung token kumulatif direset ke 0.';
+  });
+
+  function updateProviderUI() {
+    const p = providerSelect.value;
+    localStorage.setItem(PROVIDER_STORAGE_KEY, p);
+    const saved = localStorage.getItem(KEY_STORAGE_MAP[p]) || '';
+    apiKeyInput.value = saved;
+    openrouterModelRow.classList.toggle('active', p === 'openrouter');
+
+    if (p === 'gemini') {
+      apiKeyLabel.textContent = '🔑 Google Gemini API Key';
+      apiKeyInput.placeholder = 'Tempel API Key dari aistudio.google.com (AIza...)';
+      apiHint.innerHTML = 'Ambil API key gratis (Free Tier) di <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a>. Jika butuh kuota berbayar, atur di halaman <strong>Billing</strong> Google AI Studio. Key hanya disimpan di browser lokal Anda.';
+      ttsModeSelect.value = 'gemini';
+    } else if (p === 'openrouter') {
+      apiKeyLabel.textContent = '🔑 OpenRouter API Key';
+      apiKeyInput.placeholder = 'Tempel API Key dari openrouter.ai/keys (sk-or-v1-...)';
+      apiHint.innerHTML = 'Ambil API key di <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Gunakan <code>openrouter/free</code> untuk otomatis memakai model vision gratis, atau pilih ID model <code>:free</code> lainnya. Key hanya disimpan di browser lokal Anda.';
+      if ((localStorage.getItem(KEY_STORAGE_MAP.gemini) || '').trim()) {
+        ttsModeSelect.value = 'gemini';
+      } else if ((localStorage.getItem(KEY_STORAGE_MAP.pollinations) || '').trim()) {
+        ttsModeSelect.value = 'pollinations';
+      } else {
+        ttsModeSelect.value = 'browser';
+      }
+    } else {
+      apiKeyLabel.textContent = '🔑 Pollinations API Key';
+      apiKeyInput.placeholder = 'Tempel API Key dari enter.pollinations.ai (sk_...)';
+      apiHint.innerHTML = 'Endpoint lama <code>text.pollinations.ai</code> sudah pensiun. Ambil API key di <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a>. Key hanya disimpan di browser lokal Anda.';
+    }
+  }
+
+  function syncOpenRouterModelInput() {
+    const isCustom = openrouterModelSelect.value === 'custom';
+    openrouterModelInput.style.display = isCustom ? 'block' : 'none';
+    const current = isCustom ? openrouterModelInput.value.trim() : openrouterModelSelect.value;
+    if (current) localStorage.setItem(OPENROUTER_MODEL_STORAGE_KEY, current);
+  }
+
+  const savedOpenRouterModel = localStorage.getItem(OPENROUTER_MODEL_STORAGE_KEY);
+  if (savedOpenRouterModel) {
+    const presetValues = Array.from(openrouterModelSelect.options).map(o => o.value);
+    if (presetValues.includes(savedOpenRouterModel) && savedOpenRouterModel !== 'custom') {
+      openrouterModelSelect.value = savedOpenRouterModel;
+    } else {
+      openrouterModelSelect.value = 'custom';
+      openrouterModelInput.value = savedOpenRouterModel;
+    }
+  }
+  syncOpenRouterModelInput();
+
+  openrouterModelSelect.addEventListener('change', syncOpenRouterModelInput);
+  openrouterModelInput.addEventListener('input', () => {
+    localStorage.setItem(OPENROUTER_MODEL_STORAGE_KEY, openrouterModelInput.value.trim());
+  });
+
+  // Restore saved provider & API key from localStorage
+  const savedProvider = localStorage.getItem(PROVIDER_STORAGE_KEY);
+  if (savedProvider === 'gemini' || savedProvider === 'openrouter' || savedProvider === 'pollinations') {
+    providerSelect.value = savedProvider;
+  }
+  updateProviderUI();
+  updateTokenDisplay(0, 0, 0, '');
+
+  providerSelect.addEventListener('change', updateProviderUI);
+
+  apiKeyInput.addEventListener('input', () => {
+    const keyName = KEY_STORAGE_MAP[providerSelect.value];
+    const val = apiKeyInput.value.trim();
+    if (val) localStorage.setItem(keyName, val);
+    else localStorage.removeItem(keyName);
+  });
+
+  toggleKeyBtn.addEventListener('click', () => {
+    const isPassword = apiKeyInput.type === 'password';
+    apiKeyInput.type = isPassword ? 'text' : 'password';
+    toggleKeyBtn.textContent = isPassword ? '🙈 Sembunyikan' : '👁️ Tampilkan';
+  });
+
+  // Upload handlers
+  uploadArea.addEventListener('click', () => fileInput.click());
+
+  uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('dragover');
+  });
+
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+
+  uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+  // Compress image using canvas to avoid 413 Payload Too Large
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error(`Gagal membaca ${file.name}`));
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error(`Format gambar tidak valid: ${file.name}`));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > MAX_IMAGE_DIM || height > MAX_IMAGE_DIM) {
+            if (width >= height) {
+              height = Math.round((height * MAX_IMAGE_DIM) / width);
+              width = MAX_IMAGE_DIM;
+            } else {
+              width = Math.round((width * MAX_IMAGE_DIM) / height);
+              height = MAX_IMAGE_DIM;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', JPEG_QUALITY));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFiles(files) {
+    const fileArray = Array.from(files).filter(f => f.type.startsWith('image/'));
+
+    if (fileArray.length === 0) {
+      status.textContent = '❌ File harus berupa gambar!';
+      return;
+    }
+
+    if (images.length + fileArray.length > MAX_PHOTOS) {
+      status.textContent = `❌ Maksimal ${MAX_PHOTOS} foto!`;
+      return;
+    }
+
+    status.textContent = '⏳ Memproses & mengompres foto...';
+    let added = 0;
+
+    for (const file of fileArray) {
+      if (file.size > 15 * 1024 * 1024) {
+        status.textContent = `❌ ${file.name} terlalu besar (maks 15MB sebelum kompres)!`;
+        continue;
+      }
+      try {
+        const compressed = await compressImage(file);
+        images.push({ base64: compressed, name: file.name });
+        added++;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    renderGallery();
+    if (added > 0) {
+      status.textContent = `✅ ${images.length} foto siap (telah dikompres)! Tekan "Buat Narasi".`;
+    }
+    fileInput.value = '';
+  }
+
+  function renderGallery() {
+    gallery.innerHTML = '';
+    if (images.length === 0) {
+      gallery.classList.remove('active');
+      generateBtn.disabled = true;
+      return;
+    }
+
+    gallery.classList.add('active');
+    images.forEach((img, i) => {
+      const item = document.createElement('div');
+      item.className = 'gallery-item';
+
+      const imageEl = document.createElement('img');
+      imageEl.src = img.base64;
+      imageEl.alt = img.name;
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'img-number';
+      numSpan.textContent = `#${i + 1}`;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-btn';
+      removeBtn.type = 'button';
+      removeBtn.title = 'Hapus';
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        images.splice(i, 1);
+        renderGallery();
+        status.textContent = images.length ? `✅ ${images.length} foto tersisa.` : '';
+      });
+
+      item.appendChild(imageEl);
+      item.appendChild(numSpan);
+      item.appendChild(removeBtn);
+      gallery.appendChild(item);
+    });
+
+    generateBtn.disabled = false;
+  }
+
+  function cleanupAudio() {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    isBrowserSpeaking = false;
+    audioElement.pause();
+    audioElement.removeAttribute('src');
+    if (currentAudioUrl) {
+      URL.revokeObjectURL(currentAudioUrl);
+      currentAudioUrl = null;
+    }
+    currentAudioBlob = null;
+    audioPlayer.classList.remove('active');
+    playBtn.textContent = '▶️ Putar Suara';
+  }
+
+  clearBtn.addEventListener('click', () => {
+    images = [];
+    currentNarration = '';
+    cleanupAudio();
+    renderGallery();
+    narrationText.textContent = 'Narasi akan muncul di sini setelah Anda mengunggah foto...';
+    playBtn.disabled = true;
+    downloadBtn.disabled = true;
+    status.textContent = '';
+    fileInput.value = '';
+  });
+
+  function buildPrompt() {
+    const lang = languageSelect.value;
+    const style = styleSelect.value;
+    const count = images.length;
+
+    const langInstructions = {
+      'id': 'Gunakan Bahasa Indonesia yang baik, alami, dan runtut.',
+      'jv': 'Gunakan Bahasa Jawa Krama (halus/tinggi). Tulis dengan huruf latin.',
+      'jv-ngoko': 'Gunakan Bahasa Jawa Ngoko (akrab/sehari-hari). Tulis dengan huruf latin.',
+      'su': 'Gunakan Bahasa Sunda yang halus. Tulis dengan huruf latin.',
+      'ban': 'Gunakan Bahasa Bali. Tulis dengan huruf latin.',
+      'en': 'Use natural, clear English.'
+    };
+
+    const styleInstructions = {
+      'lugas': 'lugas, jernih, akurat, dan setia pada alur cerita asli tanpa metafora berlebihan',
+      'puitis': 'mengalir dan sedikit emosional, namun tetap setia 100% pada fakta cerita tanpa metafora kabur yang mengarang kejadian',
+      'dongeng': 'hangat seperti dongeng klasik, tetap setia 100% pada fakta cerita',
+      'dokumenter': 'tegas, runtut, dan informatif seperti narator dokumenter',
+      'humoris': 'santai dan hidup tanpa mengubah fakta cerita',
+      'misterius': 'menjaga suasana tegang tanpa mengubah fakta cerita'
+    };
+
+    const photoInstruction = count === 1
+      ? 'Baca seluruh teks dari awal sampai akhir dengan urutan membaca normal (atas ke bawah, kiri ke kanan).'
+      : `Baca seluruh ${count} gambar secara berurutan (atas ke bawah, kiri ke kanan pada setiap gambar), lalu rangkai menjadi SATU alur cerita yang utuh.`;
+
+    return `Kamu adalah seorang narator cerita yang sangat teliti dan akurat dengan gaya ${styleInstructions[style]}.
+
+${photoInstruction}
+
+Lakukan langkah ini secara internal sebelum menulis jawaban:
+1. Baca SETIAP kata di kotak narasi dan balon dialog secara akurat (jangan menebak kata yang buram atau mengarang makna baru).
+2. Pastikan siapa tokoh yang sedang HADIR/BERTINDAK dan siapa yang hanya DISEBUT dalam narasi/pikiran (jangan pernah menukar nama tokoh!).
+3. Rangkai kronologi kejadian dari awal sampai akhir sesuai urutan aslinya.
+
+Aturan WAJIB untuk hasil akhir:
+- ${langInstructions[lang]}
+- LANGSUNG sebut nama asli tokoh sesuai yang tertulis (jangan menggantinya dengan sebutan umum seperti "seorang laki-laki berpakaian sederhana" atau "sosok itu").
+- DILARANG mengarang fakta, rumor, atau metafora yang tidak ada di dalam cerita asli.
+- DILARANG menulis kalimat meta tentang media/tata letak. Jangan pernah memakai kata atau frasa seperti: "di atas kertas", "kertas bergambar", "panel", "kalimat-kalimat di panel", "halaman", "komik", "ilustrasi", "foto pertama", "gambar berikutnya", atau "di bagian akhir".
+- Tulis sebagai paragraf narasi cerita yang padat, mengalir, dan akurat (sekitar 4-8 kalimat) — langsung ceritakan kejadiannya seperti novel/kisah bersambung.
+- Mulai langsung dengan kalimat pertama cerita, TANPA pembuka seperti "Tentu" atau "Berikut narasinya".
+- Jangan gunakan tanda kutip di luar dialog, emoji, poin-poin, atau format markdown.`;
+  }
+
+  async function extractErrorDetail(response) {
+    try {
+      const text = await response.text();
+      if (!text) return '';
+      try {
+        const json = JSON.parse(text);
+        return json.error?.message || json.message || text.slice(0, 160);
+      } catch {
+        return text.slice(0, 160);
+      }
+    } catch {
+      return '';
+    }
+  }
+
+  function speakWithBrowser(text) {
+    if (!('speechSynthesis' in window)) {
+      status.textContent = '❌ Browser tidak mendukung suara bawaan (Web Speech API).';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const langMap = {
+      'id': 'id-ID',
+      'jv': 'id-ID',
+      'jv-ngoko': 'id-ID',
+      'su': 'id-ID',
+      'ban': 'id-ID',
+      'en': 'en-US'
+    };
+    utterance.lang = langMap[languageSelect.value] || 'id-ID';
+    utterance.rate = 0.95;
+
+    utterance.onstart = () => {
+      isBrowserSpeaking = true;
+      status.innerHTML = '<span class="speaking-indicator"></span>Narator sedang bercerita (suara browser)...';
+      playBtn.textContent = '⏹️ Berhenti';
+    };
+    utterance.onend = () => {
+      isBrowserSpeaking = false;
+      status.textContent = '✅ Narasi selesai.';
+      playBtn.textContent = '▶️ Putar Suara';
+    };
+    utterance.onerror = () => {
+      isBrowserSpeaking = false;
+      playBtn.textContent = '▶️ Putar Suara';
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function pcmToWavBlob(base64Pcm, sampleRate = 24000) {
+    const binaryStr = atob(base64Pcm);
+    const pcmLen = binaryStr.length;
+    const buffer = new ArrayBuffer(44 + pcmLen);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + pcmLen, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true); // byte rate
+    view.setUint16(32, 2, true); // block align
+    view.setUint16(34, 16, true); // bits per sample
+    writeStr(36, 'data');
+    view.setUint32(40, pcmLen, true);
+
+    for (let i = 0; i < pcmLen; i++) {
+      view.setUint8(44 + i, binaryStr.charCodeAt(i));
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  // Generate narration
+  generateBtn.addEventListener('click', async () => {
+    if (images.length === 0) return;
+
+    const provider = providerSelect.value;
+    const apiKey = apiKeyInput.value.trim();
+    if (!apiKey) {
+      const linkHint = provider === 'gemini'
+        ? 'aistudio.google.com'
+        : provider === 'openrouter'
+          ? 'openrouter.ai/keys'
+          : 'enter.pollinations.ai';
+      const providerName = provider === 'gemini'
+        ? 'Google Gemini'
+        : provider === 'openrouter'
+          ? 'OpenRouter'
+          : 'Pollinations';
+      status.textContent = `❌ Masukkan ${providerName} API Key terlebih dahulu (ambil di ${linkHint}).`;
+      apiKeyInput.focus();
+      return;
+    }
+
+    cleanupAudio();
+    generateBtn.disabled = true;
+    playBtn.disabled = true;
+    downloadBtn.disabled = true;
+    loading.classList.add('active');
+    loadingText.textContent = '🎭 Narator sedang membaca foto-foto...';
+    narrationText.textContent = '';
+    status.textContent = '';
+
+    const prompt = buildPrompt();
+
+    try {
+      // Step 1: Generate text narration based on selected provider
+      let content = '';
+
+      if (provider === 'gemini') {
+        const parts = [
+          { text: prompt },
+          ...images.map(img => {
+            const [header, b64Data] = img.base64.split(',');
+            const mimeMatch = header.match(/data:(.*?);base64/);
+            return {
+              inline_data: {
+                mime_type: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+                data: b64Data
+              }
+            };
+          })
+        ];
+
+        const textResponse = await fetch(GEMINI_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.3 }
+          })
+        });
+
+        if (!textResponse.ok) {
+          const detail = await extractErrorDetail(textResponse);
+          throw new Error(`Gagal generate narasi Gemini (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+        }
+
+        const textData = await textResponse.json();
+        content = textData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const meta = textData?.usageMetadata || {};
+        addTokenUsage(meta.promptTokenCount, meta.candidatesTokenCount, meta.totalTokenCount);
+      } else if (provider === 'openrouter') {
+        const selectedModel = openrouterModelSelect.value === 'custom'
+          ? (openrouterModelInput.value.trim() || 'openrouter/free')
+          : openrouterModelSelect.value;
+        const messages = [{
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            ...images.map(img => ({
+              type: 'image_url',
+              image_url: { url: img.base64 }
+            }))
+          ]
+        }];
+
+        const textResponse = await fetch(OPENROUTER_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+            'X-Title': 'Narator Foto v2'
+          },
+          body: JSON.stringify({
+            model: selectedModel,
+            messages,
+            temperature: 0.3
+          })
+        });
+
+        if (!textResponse.ok) {
+          const detail = await extractErrorDetail(textResponse);
+          throw new Error(`Gagal generate narasi OpenRouter (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+        }
+
+        const textData = await textResponse.json();
+        if (textData?.error?.message) {
+          throw new Error(`OpenRouter error: ${textData.error.message}`);
+        }
+        const msg = textData?.choices?.[0]?.message || {};
+        const finishReason = textData?.choices?.[0]?.finish_reason || '';
+        const usedModel = textData?.model || selectedModel;
+
+        if (typeof msg.content === 'string') {
+          content = msg.content;
+        } else if (Array.isArray(msg.content)) {
+          content = msg.content.map(part => (typeof part === 'string' ? part : part?.text || '')).join('').trim();
+        }
+        if (!content && typeof msg.reasoning === 'string') {
+          content = msg.reasoning;
+        }
+        if (!content && typeof msg.reasoning_content === 'string') {
+          content = msg.reasoning_content;
+        }
+
+        const usage = textData?.usage || {};
+        addTokenUsage(usage.prompt_tokens, usage.completion_tokens, usage.total_tokens);
+
+        if (!content) {
+          throw new Error(`Respons kosong dari model ${usedModel}${finishReason ? ' (finish_reason: ' + finishReason + ')' : ''}. Coba ganti ke google/gemma-4-26b-a4b-it:free.`);
+        }
+      } else {
+        const messages = [{
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            ...images.map(img => ({
+              type: 'image_url',
+              image_url: { url: img.base64 }
+            }))
+          ]
+        }];
+
+        const textResponse = await fetch(`${API_BASE}/v1/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: 'openai',
+            messages,
+            temperature: 0.3
+          })
+        });
+
+        if (!textResponse.ok) {
+          const detail = await extractErrorDetail(textResponse);
+          throw new Error(`Gagal generate narasi Pollinations (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+        }
+
+        const textData = await textResponse.json();
+        content = textData?.choices?.[0]?.message?.content || '';
+        const usage = textData?.usage || {};
+        addTokenUsage(usage.prompt_tokens, usage.completion_tokens, usage.total_tokens);
+      }
+
+      if (!content) {
+        throw new Error('Respons narasi kosong dari API.');
+      }
+
+      currentNarration = content.trim();
+      narrationText.textContent = currentNarration;
+
+      // Step 2: Generate audio
+      const ttsMode = ttsModeSelect.value;
+      if (ttsMode === 'browser') {
+        playBtn.disabled = false;
+        downloadBtn.disabled = true;
+        status.textContent = `✨ Narasi siap dalam ${getLanguageName(languageSelect.value)}! Tekan "Putar Suara" (mode suara browser).`;
+        return;
+      }
+
+      loadingText.textContent = '🎤 Narator sedang merekam suara...';
+      const voice = voiceSelect.value;
+
+      if (ttsMode === 'gemini') {
+        const geminiKey = provider === 'gemini'
+          ? apiKey
+          : (localStorage.getItem(KEY_STORAGE_MAP.gemini) || '').trim();
+
+        if (!geminiKey) {
+          playBtn.disabled = false;
+          ttsModeSelect.value = 'browser';
+          status.textContent = '✨ Narasi siap! API key Google Gemini belum diisi untuk audio WAV, beralih ke suara browser — tekan "Putar Suara".';
+          return;
+        }
+
+        const geminiVoice = GEMINI_VOICE_MAP[voice] || 'Kore';
+        const ttsRes = await fetch(GEMINI_TTS_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': geminiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: currentNarration }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: geminiVoice }
+                }
+              }
+            }
+          })
+        });
+
+        if (!ttsRes.ok) {
+          const detail = await extractErrorDetail(ttsRes);
+          playBtn.disabled = false;
+          ttsModeSelect.value = 'browser';
+          status.textContent = `⚠️ Narasi jadi, tetapi audio Gemini gagal (HTTP ${ttsRes.status}${detail ? ': ' + detail : ''}). Beralih ke suara browser — tekan "Putar Suara".`;
+          return;
+        }
+
+        const ttsData = await ttsRes.json();
+        const inlineAudio = ttsData?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (!inlineAudio?.data) {
+          playBtn.disabled = false;
+          ttsModeSelect.value = 'browser';
+          status.textContent = '⚠️ Narasi jadi, tetapi respons audio Gemini kosong. Beralih ke suara browser — tekan "Putar Suara".';
+          return;
+        }
+
+        const mime = inlineAudio.mimeType || '';
+        const rateMatch = mime.match(/rate=(\d+)/i);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
+          const rawBin = atob(inlineAudio.data);
+          const bytes = new Uint8Array(rawBin.length);
+          for (let i = 0; i < rawBin.length; i++) bytes[i] = rawBin.charCodeAt(i);
+          currentAudioBlob = new Blob([bytes], { type: mime });
+          currentAudioExt = mime.includes('mp3') || mime.includes('mpeg') ? 'mp3' : 'wav';
+        } else {
+          currentAudioBlob = pcmToWavBlob(inlineAudio.data, sampleRate);
+          currentAudioExt = 'wav';
+        }
+      } else {
+        const encodedText = encodeURIComponent(currentNarration);
+        const audioApiKey = provider === 'pollinations'
+          ? apiKey
+          : (localStorage.getItem(KEY_STORAGE_MAP.pollinations) || '').trim();
+
+        if (!audioApiKey) {
+          playBtn.disabled = false;
+          ttsModeSelect.value = 'browser';
+          status.textContent = '✨ Narasi siap! Karena API key Pollinations belum diisi untuk audio MP3, suara beralih ke mode browser — tekan "Putar Suara".';
+          return;
+        }
+
+        const audioResponse = await fetch(
+          `${API_BASE}/audio/${encodedText}?voice=${encodeURIComponent(voice)}`,
+          {
+            headers: { 'Authorization': `Bearer ${audioApiKey}` }
+          }
+        );
+
+        if (!audioResponse.ok) {
+          const detail = await extractErrorDetail(audioResponse);
+          playBtn.disabled = false;
+          ttsModeSelect.value = 'browser';
+          status.textContent = `⚠️ Narasi jadi, tetapi audio Pollinations gagal (HTTP ${audioResponse.status}${detail ? ': ' + detail : ''}). Beralih ke suara browser — tekan "Putar Suara".`;
+          return;
+        }
+
+        currentAudioBlob = await audioResponse.blob();
+        currentAudioExt = 'mp3';
+      }
+
+      currentAudioUrl = URL.createObjectURL(currentAudioBlob);
+      audioElement.src = currentAudioUrl;
+
+      audioPlayer.classList.add('active');
+      playBtn.disabled = false;
+      downloadBtn.disabled = false;
+      status.textContent = `✨ Narasi & audio (${currentAudioExt.toUpperCase()}) siap dalam ${getLanguageName(languageSelect.value)}! Tekan "Putar Suara" atau klik Download.`;
+
+    } catch (err) {
+      console.error(err);
+      status.textContent = '❌ Gagal: ' + err.message;
+      if (!currentNarration) {
+        narrationText.textContent = 'Maaf, narator sedang tidak bisa bekerja. Periksa API Key dan koneksi Anda lalu coba lagi.';
+      }
+    } finally {
+      loading.classList.remove('active');
+      generateBtn.disabled = images.length === 0;
+    }
+  });
+
+  function getLanguageName(code) {
+    const names = {
+      'id': 'Bahasa Indonesia',
+      'jv': 'Bahasa Jawa Krama',
+      'jv-ngoko': 'Bahasa Jawa Ngoko',
+      'su': 'Bahasa Sunda',
+      'ban': 'Bahasa Bali',
+      'en': 'English'
+    };
+    return names[code] || code;
+  }
+
+  // Play / Pause button
+  playBtn.addEventListener('click', () => {
+    if (ttsModeSelect.value === 'browser' || !audioElement.src) {
+      if (!currentNarration) return;
+      if (isBrowserSpeaking) {
+        window.speechSynthesis.cancel();
+        isBrowserSpeaking = false;
+        status.textContent = '⏹️ Dihentikan.';
+        playBtn.textContent = '▶️ Putar Suara';
+      } else {
+        speakWithBrowser(currentNarration);
+      }
+      return;
+    }
+
+    if (audioElement.paused) {
+      audioElement.play();
+    } else {
+      audioElement.pause();
+    }
+  });
+
+  audioElement.addEventListener('play', () => {
+    status.innerHTML = '<span class="speaking-indicator"></span>Narator sedang bercerita...';
+    playBtn.textContent = '⏸️ Jeda';
+  });
+
+  audioElement.addEventListener('pause', () => {
+    status.textContent = '⏸️ Dijeda.';
+    playBtn.textContent = '▶️ Putar Suara';
+  });
+
+  audioElement.addEventListener('ended', () => {
+    status.textContent = '✅ Narasi selesai.';
+    playBtn.textContent = '▶️ Putar Suara';
+  });
+
+  // Download audio
+  downloadBtn.addEventListener('click', () => {
+    if (!currentAudioBlob) return;
+    const url = URL.createObjectURL(currentAudioBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `narasi-${Date.now()}.${currentAudioExt}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    status.textContent = '💾 Audio berhasil didownload!';
+  });
+</script>
+</body>
+</html>
