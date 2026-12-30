@@ -835,10 +835,9 @@
     fileInput.value = '';
   });
 
-  function buildPrompt() {
+  function buildPrompt(pageIndex = 0, totalCount = 1, previousEnding = '') {
     const lang = languageSelect.value;
     const style = styleSelect.value;
-    const count = images.length;
 
     const langInstructions = {
       'id': 'Gunakan Bahasa Indonesia yang baik, alami, dan runtut.',
@@ -858,13 +857,13 @@
       'misterius': 'menjaga suasana tegang tanpa mengubah fakta cerita'
     };
 
-    const photoInstruction = count === 1
-      ? 'Baca seluruh teks dari awal sampai akhir dengan urutan membaca normal (atas ke bawah, kiri ke kanan).'
-      : `Baca seluruh ${count} gambar secara berurutan (atas ke bawah, kiri ke kanan pada setiap gambar), lalu rangkai menjadi SATU alur cerita yang utuh.`;
+    const continuityNote = (totalCount > 1 && pageIndex > 0 && previousEnding)
+      ? `\nIni adalah lanjutan adegan ke-${pageIndex + 1} dari ${totalCount}. Bagian sebelumnya berakhir dengan: "${previousEnding}". Lanjutkan alur cerita secara alami tanpa mengulang kejadian sebelumnya.\n`
+      : '';
 
     return `Kamu adalah seorang narator cerita yang sangat teliti dan akurat dengan gaya ${styleInstructions[style]}.
-
-${photoInstruction}
+${continuityNote}
+Baca seluruh teks pada SATU gambar ini dari awal sampai akhir dengan urutan membaca normal (atas ke bawah, kiri ke kanan). Jangan meringkas secara berlebihan—ceritakan seluruh rangkaian kejadian penting di gambar ini secara utuh.
 
 Lakukan langkah ini secara internal sebelum menulis jawaban:
 1. Baca SETIAP kata di kotak narasi dan balon dialog secara akurat (jangan menebak kata yang buram atau mengarang makna baru).
@@ -876,7 +875,7 @@ Aturan WAJIB untuk hasil akhir:
 - LANGSUNG sebut nama asli tokoh sesuai yang tertulis (jangan menggantinya dengan sebutan umum seperti "seorang laki-laki berpakaian sederhana" atau "sosok itu").
 - DILARANG mengarang fakta, rumor, atau metafora yang tidak ada di dalam cerita asli.
 - DILARANG menulis kalimat meta tentang media/tata letak. Jangan pernah memakai kata atau frasa seperti: "di atas kertas", "kertas bergambar", "panel", "kalimat-kalimat di panel", "halaman", "komik", "ilustrasi", "foto pertama", "gambar berikutnya", atau "di bagian akhir".
-- Tulis sebagai paragraf narasi cerita yang padat, mengalir, dan akurat (sekitar 4-8 kalimat) — langsung ceritakan kejadiannya seperti novel/kisah bersambung.
+- Tulis sebagai SATU paragraf narasi cerita yang padat, mengalir, dan lengkap (sekitar 4-7 kalimat) yang khusus menceritakan isi gambar ini saja.
 - Mulai langsung dengan kalimat pertama cerita, TANPA pembuka seperti "Tentu" atau "Berikut narasinya".
 - Jangan gunakan tanda kutip di luar dialog, emoji, poin-poin, atau format markdown.`;
   }
@@ -993,150 +992,184 @@ Aturan WAJIB untuk hasil akhir:
     narrationText.textContent = '';
     status.textContent = '';
 
-    const prompt = buildPrompt();
-
     try {
-      // Step 1: Generate text narration based on selected provider
-      let content = '';
+      // Step 1: Generate full narration PER IMAGE sequentially (no summarizing across 10 images)
+      const narrationParts = [];
+      let sessionIn = 0;
+      let sessionOut = 0;
+      let sessionTotal = 0;
+      let anyUsageReported = false;
+      let previousEnding = '';
 
-      if (provider === 'gemini') {
-        const parts = [
-          { text: prompt },
-          ...images.map(img => {
-            const [header, b64Data] = img.base64.split(',');
-            const mimeMatch = header.match(/data:(.*?);base64/);
-            return {
+      for (let i = 0; i < images.length; i++) {
+        const img = images[i];
+        loadingText.textContent = `🎭 Narator sedang membaca gambar ${i + 1} dari ${images.length}...`;
+        const prompt = buildPrompt(i, images.length, previousEnding);
+        let pageContent = '';
+
+        if (provider === 'gemini') {
+          const [header, b64Data] = img.base64.split(',');
+          const mimeMatch = header.match(/data:(.*?);base64/);
+          const parts = [
+            { text: prompt },
+            {
               inline_data: {
                 mime_type: mimeMatch ? mimeMatch[1] : 'image/jpeg',
                 data: b64Data
               }
-            };
-          })
-        ];
+            }
+          ];
 
-        const textResponse = await fetch(GEMINI_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey
-          },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { temperature: 0.3 }
-          })
-        });
+          const textResponse = await fetch(GEMINI_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { temperature: 0.3 }
+            })
+          });
 
-        if (!textResponse.ok) {
-          const detail = await extractErrorDetail(textResponse);
-          throw new Error(`Gagal generate narasi Gemini (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+          if (!textResponse.ok) {
+            const detail = await extractErrorDetail(textResponse);
+            throw new Error(`Gagal di gambar #${i + 1} (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+          }
+
+          const textData = await textResponse.json();
+          pageContent = textData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const meta = textData?.usageMetadata || {};
+          const pIn = meta.promptTokenCount || 0;
+          const pOut = meta.candidatesTokenCount || 0;
+          const pTot = meta.totalTokenCount || (pIn + pOut);
+          if (pTot > 0) {
+            anyUsageReported = true;
+            sessionIn += pIn;
+            sessionOut += pOut;
+            sessionTotal += pTot;
+            addTokenUsage(pIn, pOut, pTot);
+          }
+        } else if (provider === 'openrouter') {
+          const selectedModel = openrouterModelSelect.value === 'custom'
+            ? (openrouterModelInput.value.trim() || 'openrouter/free')
+            : openrouterModelSelect.value;
+          const messages = [{
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              { type: 'image_url', image_url: { url: img.base64 } }
+            ]
+          }];
+
+          const textResponse = await fetch(OPENROUTER_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+              'X-Title': 'Narator Foto v2'
+            },
+            body: JSON.stringify({
+              model: selectedModel,
+              messages,
+              temperature: 0.3
+            })
+          });
+
+          if (!textResponse.ok) {
+            const detail = await extractErrorDetail(textResponse);
+            throw new Error(`Gagal di gambar #${i + 1} OpenRouter (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+          }
+
+          const textData = await textResponse.json();
+          if (textData?.error?.message) {
+            throw new Error(`OpenRouter error di gambar #${i + 1}: ${textData.error.message}`);
+          }
+          const msg = textData?.choices?.[0]?.message || {};
+          const finishReason = textData?.choices?.[0]?.finish_reason || '';
+          const usedModel = textData?.model || selectedModel;
+
+          if (typeof msg.content === 'string') {
+            pageContent = msg.content;
+          } else if (Array.isArray(msg.content)) {
+            pageContent = msg.content.map(part => (typeof part === 'string' ? part : part?.text || '')).join('').trim();
+          }
+          if (!pageContent && typeof msg.reasoning === 'string') pageContent = msg.reasoning;
+          if (!pageContent && typeof msg.reasoning_content === 'string') pageContent = msg.reasoning_content;
+
+          const usage = textData?.usage || {};
+          const pIn = usage.prompt_tokens || 0;
+          const pOut = usage.completion_tokens || 0;
+          const pTot = usage.total_tokens || (pIn + pOut);
+          if (pTot > 0) {
+            anyUsageReported = true;
+            sessionIn += pIn;
+            sessionOut += pOut;
+            sessionTotal += pTot;
+            addTokenUsage(pIn, pOut, pTot);
+          }
+
+          if (!pageContent) {
+            throw new Error(`Respons kosong di gambar #${i + 1} dari ${usedModel}${finishReason ? ' (finish_reason: ' + finishReason + ')' : ''}.`);
+          }
+        } else {
+          const messages = [{
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              { type: 'image_url', image_url: { url: img.base64 } }
+            ]
+          }];
+
+          const textResponse = await fetch(`${API_BASE}/v1/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'openai',
+              messages,
+              temperature: 0.3
+            })
+          });
+
+          if (!textResponse.ok) {
+            const detail = await extractErrorDetail(textResponse);
+            throw new Error(`Gagal di gambar #${i + 1} Pollinations (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+          }
+
+          const textData = await textResponse.json();
+          pageContent = textData?.choices?.[0]?.message?.content || '';
+          const usage = textData?.usage || {};
+          const pIn = usage.prompt_tokens || 0;
+          const pOut = usage.completion_tokens || 0;
+          const pTot = usage.total_tokens || (pIn + pOut);
+          if (pTot > 0) {
+            anyUsageReported = true;
+            sessionIn += pIn;
+            sessionOut += pOut;
+            sessionTotal += pTot;
+            addTokenUsage(pIn, pOut, pTot);
+          }
         }
 
-        const textData = await textResponse.json();
-        content = textData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const meta = textData?.usageMetadata || {};
-        addTokenUsage(meta.promptTokenCount, meta.candidatesTokenCount, meta.totalTokenCount);
-      } else if (provider === 'openrouter') {
-        const selectedModel = openrouterModelSelect.value === 'custom'
-          ? (openrouterModelInput.value.trim() || 'openrouter/free')
-          : openrouterModelSelect.value;
-        const messages = [{
-          role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            ...images.map(img => ({
-              type: 'image_url',
-              image_url: { url: img.base64 }
-            }))
-          ]
-        }];
-
-        const textResponse = await fetch(OPENROUTER_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`,
-            'X-Title': 'Narator Foto v2'
-          },
-          body: JSON.stringify({
-            model: selectedModel,
-            messages,
-            temperature: 0.3
-          })
-        });
-
-        if (!textResponse.ok) {
-          const detail = await extractErrorDetail(textResponse);
-          throw new Error(`Gagal generate narasi OpenRouter (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
+        const cleaned = pageContent.trim();
+        if (!cleaned) {
+          throw new Error(`Respons narasi kosong di gambar #${i + 1}.`);
         }
 
-        const textData = await textResponse.json();
-        if (textData?.error?.message) {
-          throw new Error(`OpenRouter error: ${textData.error.message}`);
-        }
-        const msg = textData?.choices?.[0]?.message || {};
-        const finishReason = textData?.choices?.[0]?.finish_reason || '';
-        const usedModel = textData?.model || selectedModel;
+        narrationParts.push(cleaned);
+        previousEnding = cleaned.slice(-260);
+        currentNarration = narrationParts.join('\n\n');
+        narrationText.textContent = currentNarration;
+      }
 
-        if (typeof msg.content === 'string') {
-          content = msg.content;
-        } else if (Array.isArray(msg.content)) {
-          content = msg.content.map(part => (typeof part === 'string' ? part : part?.text || '')).join('').trim();
-        }
-        if (!content && typeof msg.reasoning === 'string') {
-          content = msg.reasoning;
-        }
-        if (!content && typeof msg.reasoning_content === 'string') {
-          content = msg.reasoning_content;
-        }
-
-        const usage = textData?.usage || {};
-        addTokenUsage(usage.prompt_tokens, usage.completion_tokens, usage.total_tokens);
-
-        if (!content) {
-          throw new Error(`Respons kosong dari model ${usedModel}${finishReason ? ' (finish_reason: ' + finishReason + ')' : ''}. Coba ganti ke google/gemma-4-26b-a4b-it:free.`);
-        }
+      if (anyUsageReported) {
+        updateTokenDisplay(sessionIn, sessionOut, sessionTotal, '');
       } else {
-        const messages = [{
-          role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            ...images.map(img => ({
-              type: 'image_url',
-              image_url: { url: img.base64 }
-            }))
-          ]
-        }];
-
-        const textResponse = await fetch(`${API_BASE}/v1/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'openai',
-            messages,
-            temperature: 0.3
-          })
-        });
-
-        if (!textResponse.ok) {
-          const detail = await extractErrorDetail(textResponse);
-          throw new Error(`Gagal generate narasi Pollinations (HTTP ${textResponse.status})${detail ? ': ' + detail : ''}`);
-        }
-
-        const textData = await textResponse.json();
-        content = textData?.choices?.[0]?.message?.content || '';
-        const usage = textData?.usage || {};
-        addTokenUsage(usage.prompt_tokens, usage.completion_tokens, usage.total_tokens);
+        updateTokenDisplay(0, 0, 0, 'tidak dilaporkan provider ini');
       }
-
-      if (!content) {
-        throw new Error('Respons narasi kosong dari API.');
-      }
-
-      currentNarration = content.trim();
-      narrationText.textContent = currentNarration;
 
       // Step 2: Generate audio
       const ttsMode = ttsModeSelect.value;
